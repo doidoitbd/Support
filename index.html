@@ -82,7 +82,7 @@ header {
   color: #fff;
 }
 main {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 16px auto;
   padding: 0 16px;
 }
@@ -170,6 +170,7 @@ td, th {
   border: 1px solid var(--bd);
   padding: 5px 8px;
   text-align: left;
+  vertical-align: top;
 }
 th {
   background: rgba(0, 32, 96, 0.08);
@@ -184,11 +185,29 @@ th {
   color: var(--muted);
   font-size: 12.5px;
 }
-footer {
+footer.credit-footer {
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
-  padding: 16px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.credit-contacts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.contact-pill {
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--bd);
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 </style>
 </head>
@@ -204,17 +223,7 @@ footer {
   </div>
   <a class="repo-link" href="https://github.com/doidoitbd/Support" target="_blank" rel="noopener">GitHub Repo &nearr;</a>
 </header>
-    <!-- DEVELOPER CREDIT & CONTACT FOOTER -->
-    <footer class="credit-footer">
-      <div class="credit-author">
-        <span>⚡ Powered By <strong>Saiful Islam Bappy</strong></span>
-      </div>
-      <div class="credit-contacts">
-        <span>Contact:</span>
-        <a class="contact-pill" href="tel:+8801710552115" title="Call +8801710552115">📞 +8801710552115</a>
-        <a class="contact-pill wa" href="https://wa.me/8801710552115" target="_blank" rel="noopener" title="Message on WhatsApp">💬 WhatsApp</a>
-      </div>
-    </footer>
+
 <main>
   <div class="card">
     <div class="card-title">1. Upload PO File</div>
@@ -237,9 +246,9 @@ footer {
       <div><label>Epic order no</label><input id="epicNo" placeholder="C-4745"></div>
       <div><label>PO no (from PO)</label><input id="po"></div>
       <div><label>Style no (from PO)</label><input id="style"></div>
-      <div><label>Pcs per carton</label><input id="cpc" type="number" value="24"></div>
-      <div><label>Mixed carton max pcs</label><input id="mcap" type="number" value="24"></div>
-      <div><label>Max sizes per mixed carton</label><input id="msz" type="number" value="3"></div>
+      <div><label>Pcs per carton</label><input id="cpc" type="number" min="1" value="24"></div>
+      <div><label>Mixed carton max pcs</label><input id="mcap" type="number" min="1" value="24"></div>
+      <div><label>Max sizes per mixed carton</label><input id="msz" type="number" min="1" value="3"></div>
       <div><label>Small carton L x W x H (cm)</label><input id="d1" value="60x39x18"></div>
       <div><label>Large carton L x W x H (cm)</label><input id="d2" value="62x39x18"></div>
       <div><label>Large carton starts at waist</label><input id="split" type="number" value="38"></div>
@@ -251,8 +260,8 @@ footer {
       <div id="lots" style="margin-top:4px"></div>
     </div>
     <div class="actions">
-      <button id="prev">Preview</button>
-      <button id="dl" disabled>Download Packing List (.xlsx)</button>
+      <button id="prev" type="button">Preview</button>
+      <button id="dl" type="button" disabled>Download Packing List (.xlsx)</button>
     </div>
   </div>
 
@@ -262,193 +271,485 @@ footer {
   </div>
 </main>
 
-<footer>
-  Do I Do It &bull; Runs 100% in your browser via SheetJS &amp; ExcelJS
-
-      <!-- DEVELOPER CREDIT & CONTACT FOOTER -->
-    <footer class="credit-footer">
-      <div class="credit-author">
-        <span>⚡ Powered By <strong>Saiful Islam Bappy</strong></span>
-      </div>
-      <div class="credit-contacts">
-        <span>Contact:</span>
-        <a class="contact-pill" href="tel:+8801710552115" title="Call +8801710552115">📞 +8801710552115</a>
-        <a class="contact-pill wa" href="https://wa.me/8801710552115" target="_blank" rel="noopener" title="Message on WhatsApp">💬 WhatsApp</a>
-      </div>
-  </footer>
+<footer class="credit-footer">
+  <div>Do I Do It &bull; Runs 100% in your browser via SheetJS &amp; ExcelJS</div>
+  <div class="credit-author"><span>&#9889; Powered By <strong>Saiful Islam Bappy</strong></span></div>
+  <div class="credit-contacts">
+    <span>Contact:</span>
+    <a class="contact-pill" href="tel:+8801710552115" title="Call +8801710552115">&#128222; +8801710552115</a>
+    <a class="contact-pill" href="https://wa.me/8801710552115" target="_blank" rel="noopener" title="Message on WhatsApp">&#128172; WhatsApp</a>
+  </div>
+</footer>
 
 <script>
-const $=id=>document.getElementById(id);
-let P=null, PLAN=[];
-const nsize=s=>{s=String(s).toUpperCase().replace(/[^0-9]/g,'');return s.length==4?s.slice(0,2)+'X'+s.slice(2):s};
-const nc=s=>{s=String(s).toUpperCase().replace(/\s+/g,'');const h=s.length/2;return s.length%2==0&&s.slice(0,h)==s.slice(h)?s.slice(0,h):s};
-const szcmp=(a,b)=>{const[x,y]=a.split('X').map(Number),[p,q]=b.split('X').map(Number);return x-p||y-q};
-const toDate=v=>{if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)+12*36e5);
-  const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(String(v).trim());
-  return m?new Date((+m[3]<100?2000:0)+ +m[3],m[2]-1,+m[1],12):null};
-const L=k=>{let s='';while(k>0){const m=(k-1)%26;s=String.fromCharCode(65+m)+s;k=Math.floor((k-1)/26)}return s};
-$('date').valueAsDate=new Date();
+const $ = id => document.getElementById(id);
+let P = null, PLAN = [];
 
-$('file').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{
-    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-    P=parsePO(wb);
-    $('po').value=P.po;$('style').value=P.style;
-    $('lots').innerHTML=P.lotNos.map(n=>`<label style="display:inline-block;margin-right:14px;color:inherit;font-weight:normal"><input type="checkbox" class="lotck" value="${n}" checked style="width:auto;margin-right:4px"> Lot ${n}</label>`).join('');
-    $('info').innerHTML=`<strong>PO ${P.po}</strong>, Style ${P.style}, Supplier: ${P.supplier||'-'}, Lot: ${P.lotNos.join(', ')}, Colour: ${P.colours.join(', ')}`;
-    $('cfgCard').hidden=false;preview();
-  }catch(err){$('info').innerHTML='<span class="warn">Could not read file: '+err.message+'</span>'}
+const nsize = s => {
+  const digits = String(s ?? '').toUpperCase().replace(/[^0-9]/g, '');
+  return digits.length === 4 ? digits.slice(0, 2) + 'X' + digits.slice(2) : digits || String(s ?? '').trim();
 };
 
-function parsePO(wb){
-  const rows=n=>{const k=wb.SheetNames.find(x=>x.toLowerCase().includes(n));if(!k)throw new Error('Sheet "'+n+'" not found');return XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,defval:''})};
-  const of=rows('order form'),lt=rows('lot deliveries'),pk=rows('packing details'),sk=rows('skus');
-  const find=lb=>{for(const r of of)for(let i=0;i<r.length;i++)if(String(r[i]).trim().toLowerCase()===lb)for(let j=i+1;j<r.length;j++)if(r[j]!=='')return String(r[j]).trim();return ''};
-  const po=find('order no:'),style=find('dunnes style no:');
-  const pmap={},smap={};
-  for(let i=0;i<pk.length;i++){const r=pk[i];if(!/^\d{10,}$/.test(String(r[1])))continue;
-    let col=r[2],sz=r[3],per=r[4];
-    if(!String(col).trim()||!sz){const n=pk[i+1]||[];col=n[2];sz=n[3];per=n[4]}
-    if(String(col).trim()&&sz)pmap[nc(col)+'|'+nsize(sz)]={code:r[0],ean:String(r[1]),per:+per||+r[5]||2}}
-  const ob={};
-  of.forEach(r=>{if(/^\d+$/.test(String(r[20]))&&r[23]!=='')ob[+r[20]]=toDate(r[23])});
-  sk.forEach(r=>{if(/^\d{10,}$/.test(String(r[6]))&&r[1])smap[nc(r[1])+'|'+nsize(r[3]||r[4])]=String(r[6])});
-  const data={},names={};
-  lt.forEach(r=>{
-    if(!/^\d+$/.test(String(r[0]))||!r[2]||!(+r[4]>0))return;
-    const lot=+r[0],ck=nc(r[2]),size=nsize(r[3]),pm=pmap[ck+'|'+size]||{};
-    const m=/^\d+([A-Z]+)\//.exec(String(r[1]));
-    names[ck]=String(r[2]).includes(' ')?String(r[2]).trim():ck;
-    ((data[lot]??={})[ck]??=[]).push({size,qty:(+r[4])*(pm.per||2),code:pm.code||(m?m[1]:''),ean:pm.ean||'',sku:smap[ck+'|'+size]||'',per:pm.per||2});
-  });
-  if(!Object.keys(data).length)throw new Error('No data found in the Lot Deliveries sheet');
-  return{ob,po,style,supplier:find('supplier name'),data,names,lotNos:Object.keys(data).map(Number).sort((a,b)=>a-b),colours:Object.values(names)};
-}
+const nc = s => {
+  const clean = String(s ?? '').toUpperCase().replace(/\s+/g, '');
+  const h = clean.length / 2;
+  return clean.length > 0 && clean.length % 2 === 0 && clean.slice(0, h) === clean.slice(h) ? clean.slice(0, h) : clean;
+};
 
-function packOne(items,cpc,mcap,msz){
-  const solid=[],rem=[];
-  items.forEach(it=>{const f=Math.floor(it.qty/cpc);if(f)solid.push({it,q:f*cpc,c:f});const r=it.qty-f*cpc;if(r)rem.push({it,q:r})});
-  const left=rem.sort((a,b)=>b.q-a.q),mixed=[];
-  while(left.length){
-    const g=[left.shift()];let s=g[0].q;
-    while(g.length<msz){
-      let bi=-1;left.forEach((x,i)=>{if(s+x.q<=mcap&&(bi<0||x.q>left[bi].q))bi=i});
-      if(bi<0)break;const x=left.splice(bi,1)[0];g.push(x);s+=x.q;
-    }
-    g.sort((a,b)=>szcmp(a.it.size,b.it.size));mixed.push(g);
+const szcmp = (a, b) => {
+  const [x, y] = String(a).split('X').map(Number);
+  const [p, q] = String(b).split('X').map(Number);
+  return (Number.isFinite(x) && Number.isFinite(p) ? x - p : 0) ||
+         (Number.isFinite(y) && Number.isFinite(q) ? y - q : String(a).localeCompare(String(b)));
+};
+
+const toDate = v => {
+  if (v instanceof Date && !Number.isNaN(v)) return v;
+  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 864e5) + 12 * 36e5);
+  const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(String(v ?? '').trim());
+  return m ? new Date((+m[3] < 100 ? 2000 : 0) + +m[3], +m[2] - 1, +m[1], 12) : null;
+};
+
+const L = k => {
+  let s = '';
+  while (k > 0) {
+    const m = (k - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    k = Math.floor((k - 1) / 26);
   }
-  return{solid,mixed};
-}
+  return s;
+};
 
-function cfg(){return{company:$('company').value,address:$('address').value,title:$('title').value,date:$('date').value,buyer:$('buyer').value,vendor:$('vendor').value,factory:$('factory').value,epicNo:$('epicNo').value,po:$('po').value,style:$('style').value,cpc:+$('cpc').value,mcap:+$('mcap').value,msz:Math.max(1,+$('msz').value),d1:$('d1').value.split(/[x×]/i).map(Number),d2:$('d2').value.split(/[x×]/i).map(Number),split:+$('split').value,net:+$('net').value,gross:+$('gross').value}}
-const lotsSel=()=>[...document.querySelectorAll('.lotck:checked')].map(x=>+x.value);
+const parseDims = (raw, fallback) => {
+  const parts = String(raw ?? '').split(/[x×*]/i).map(Number);
+  return parts.length === 3 && parts.every(n => Number.isFinite(n) && n > 0) ? parts : fallback;
+};
 
-function plan(){
-  const c=cfg();PLAN=[];
-  lotsSel().forEach(lot=>Object.keys(P.data[lot]).forEach(ck=>{
-    const items=P.data[lot][ck].slice().sort((a,b)=>szcmp(a.size,b.size));
-    PLAN.push({lot,colour:P.names[ck],items,order:items.reduce((s,i)=>s+i.qty,0),...packOne(items,c.cpc,c.mcap,c.msz)});
-  }));
-}
+const escSheet = nm => "'" + String(nm).replace(/'/g, "''") + "'!";
 
-function preview(){
-  plan();
-  let h='<table><tr><th>Lot</th><th>Colour</th><th>Order qty</th><th>Solid cartons</th><th>Mixed cartons</th><th>Mixed carton details</th><th>Warning</th></tr>';
-  PLAN.forEach(p=>{
-    const miss=p.items.filter(i=>!i.sku||!i.ean).length;
-    h+=`<tr><td>${p.lot}</td><td>${p.colour}</td><td>${p.order}</td><td>${p.solid.reduce((s,x)=>s+x.c,0)}</td><td>${p.mixed.length}</td><td>${p.mixed.map(g=>g.map(x=>x.it.size+':'+x.q).join(' + ')+' ('+g.reduce((s,x)=>s+x.q,0)+')').join('<br>')}</td><td class="warn">${miss?miss+' size(s) missing EAN':''}</td></tr>`;
+$('date').valueAsDate = new Date();
+
+$('file').onchange = async e => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    P = parsePO(wb);
+    $('po').value = P.po;
+    $('style').value = P.style;
+    $('lots').innerHTML = P.lotNos.map(n =>
+      `<label style="display:inline-block;margin-right:14px;color:inherit;font-weight:normal"><input type="checkbox" class="lotck" value="${n}" checked style="width:auto;margin-right:4px"> Lot ${n}</label>`
+    ).join('');
+    $('info').innerHTML = `<strong>PO ${P.po}</strong>, Style ${P.style}, Supplier: ${P.supplier || '-'}, Lot: ${P.lotNos.join(', ')}, Colour: ${P.colours.join(', ')}`;
+    $('cfgCard').hidden = false;
+    preview();
+  } catch (err) {
+    $('info').innerHTML = `<span class="warn">Could not read file: ${err.message}</span>`;
+  }
+};
+
+function parsePO(wb) {
+  const rows = needle => {
+    const key = wb.SheetNames.find(x => x.toLowerCase().includes(needle));
+    if (!key) throw new Error(`Sheet "${needle}" not found`);
+    return XLSX.utils.sheet_to_json(wb.Sheets[key], { header: 1, defval: '' });
+  };
+  const of = rows('order form');
+  const lt = rows('lot deliveries');
+  const pk = rows('packing details');
+  const sk = rows('skus');
+
+  const find = lb => {
+    for (const r of of) {
+      for (let i = 0; i < r.length; i++) {
+        if (String(r[i]).trim().toLowerCase() === lb) {
+          for (let j = i + 1; j < r.length; j++) {
+            if (r[j] !== '') return String(r[j]).trim();
+          }
+        }
+      }
+    }
+    return '';
+  };
+
+  const po = find('order no:');
+  const style = find('dunnes style no:');
+  const pmap = {}, smap = {};
+
+  for (let i = 0; i < pk.length; i++) {
+    const r = pk[i];
+    const ean = String(r[1] ?? '').trim();
+    if (!/^\d{10,}$/.test(ean)) continue;
+    let col = r[2], sz = r[3], per = r[4];
+    if (!String(col).trim() || !sz) {
+      const next = pk[i + 1] || [];
+      col = next[2];
+      sz = next[3];
+      per = next[4];
+    }
+    if (String(col).trim() && sz) {
+      pmap[`${nc(col)}|${nsize(sz)}`] = {
+        code: String(r[0] ?? '').trim(),
+        ean,
+        per: Number(per) || Number(r[5]) || 2
+      };
+    }
+  }
+
+  const ob = {};
+  of.forEach(r => {
+    if (/^\d+$/.test(String(r[20]).trim()) && r[23] !== '') {
+      ob[+r[20]] = toDate(r[23]);
+    }
   });
-  $('out').innerHTML=h+'</table>';$('outCard').hidden=false;$('dl').disabled=!PLAN.length;
-}
-$('prev').onclick=preview;
 
-const NAVY='FF002060',thin={style:'thin'},BD={top:thin,left:thin,bottom:thin,right:thin};
-function put(ws,ref,v,o={}){
-  const c=ws.getCell(ref);c.value=(typeof v==='string'&&v[0]==='=')?{formula:v.slice(1)}:v;
-  c.font={name:'Arial Narrow',size:o.sz||12,bold:o.b!==false,color:{argb:NAVY}};
-  c.alignment={horizontal:o.al||'center',vertical:'middle',wrapText:!!o.wrap};
-  if(o.bd!==false)c.border=BD;
-  if(o.fill)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};
-  if(o.nf)c.numFmt=o.nf;return c;
+  sk.forEach(r => {
+    const sku = String(r[6] ?? '').trim();
+    if (/^\d{10,}$/.test(sku) && r[1]) {
+      smap[`${nc(r[1])}|${nsize(r[3] || r[4])}`] = sku;
+    }
+  });
+
+  const data = {}, names = {};
+  lt.forEach(r => {
+    if (!/^\d+$/.test(String(r[0]).trim()) || !r[2] || !(Number(r[4]) > 0)) return;
+    const lot = +r[0];
+    const ck = nc(r[2]);
+    const size = nsize(r[3]);
+    const pm = pmap[`${ck}|${size}`] || {};
+    const m = /^\d+([A-Z]+)\//.exec(String(r[1] ?? ''));
+    names[ck] = String(r[2]).includes(' ') ? String(r[2]).trim() : ck;
+    const per = pm.per || 2;
+    const qty = Number(r[4]) * per;
+    const bucket = ((data[lot] ??= {})[ck] ??= {});
+    if (!bucket[size]) {
+      bucket[size] = {
+        size,
+        qty,
+        code: pm.code || (m ? m[1] : ''),
+        ean: pm.ean || '',
+        sku: smap[`${ck}|${size}`] || '',
+        per
+      };
+    } else {
+      bucket[size].qty += qty;
+    }
+  });
+
+  const normalized = {};
+  Object.keys(data).forEach(lot => {
+    normalized[lot] = {};
+    Object.keys(data[lot]).forEach(ck => {
+      normalized[lot][ck] = Object.values(data[lot][ck]);
+    });
+  });
+
+  if (!Object.keys(normalized).length) throw new Error('No data found in the Lot Deliveries sheet');
+  return {
+    ob,
+    po,
+    style,
+    supplier: find('supplier name'),
+    data: normalized,
+    names,
+    lotNos: Object.keys(normalized).map(Number).sort((a, b) => a - b),
+    colours: [...new Set(Object.values(names))]
+  };
 }
 
-function buildSheet(wb,p,c,usedNames){
-  let name=`${c.po}(GRP)-${p.colour} lot-${p.lot}`.replace(/[\[\]:*?\/\\]/g,'').slice(0,31);
-  while(usedNames.has(name))name=name.slice(0,29)+'_'+usedNames.size;usedNames.add(name);
-  const ws=wb.addWorksheet(name,{views:[{showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
-  const sizes=[...new Set(p.items.map(i=>i.size))].sort(szcmp),n=sizes.length;
-  const c0=9,cT=c0+n,cR=cT+1,cTP=cT+2,cPC=cT+3,cC=cT+4,cQ=cT+5,cN=cT+6,cNT=cT+7,cG=cT+8,cGT=cT+9;
-  const colOf=s=>c0+sizes.indexOf(s),last=L(cGT);
-  const HF='FFD9E1F2';
-  const rowsM=[];let ctnSmall=0,ctnBig=0;
-  const big=w=>w>=c.split;
-  p.solid.forEach(s=>{rowsM.push({g:[s],solid:true});big(+s.it.size.split('X')[0])?ctnBig+=s.c:ctnSmall+=s.c});
-  p.mixed.forEach(g=>{rowsM.push({g});big(Math.max(...g.map(x=>+x.it.size.split('X')[0])))?ctnBig++:ctnSmall++});
-  const nRows=rowsM.reduce((s,r)=>s+r.g.length,0),R0=25,TOT=R0+nRows;
-  ws.mergeCells(`A2:${last}2`);put(ws,'A2',c.company,{sz:34,bd:false});
-  ws.mergeCells(`A3:${last}3`);put(ws,'A3',c.address,{sz:18,bd:false});
-  ws.mergeCells(`A5:${last}5`);put(ws,'A5',c.title,{sz:24});
-  const info=[['DATE:',new Date(c.date+'T00:00:00')],['BUYER:',c.buyer],['VENDOR',c.vendor],['FACTORY',c.factory],['EPIC ORDER NO:',c.epicNo],['LOT NO:',p.lot],['STYLE NO:',+c.style||c.style],['ORDER QTY:',p.order],['SHIP QTY:',`=${L(cQ)}${TOT}`],['SHORT / EXCESS QTY:','=C15-C14'],['PERCENTAGE (%):','=C16/C15'],['PO NO:',c.po+'(GRP)'],['Total CBM','=N15'],['Color',p.colour]];
-  info.forEach(([k,v],i)=>{const r=7+i;ws.mergeCells(`A${r}:B${r}`);put(ws,'A'+r,k,{sz:14,al:'left'});ws.mergeCells(`C${r}:D${r}`);put(ws,'C'+r,v,{sz:14,nf:i==0?'d-mmm-yy':i==10?'0.00%':i==12?'0.000':undefined})});
-  ws.mergeCells('H10:N10');put(ws,'H10','CARTON DIMENSION',{sz:14});
-  ['PACK TYPE','GMT Size','Length (CM)','Width(CM)','Height(CM)','TOTAL CARTONS','Total CBM'].forEach((h,i)=>put(ws,L(8+i)+'11',h,{wrap:true,fill:HF}));
-  const wmax=Math.max(...sizes.map(s=>+s.split('X')[0])),wmin=Math.min(...sizes.map(s=>+s.split('X')[0]));
-  [[12,`${wmin}-${c.split-2}`,c.d1,ctnSmall],[13,`${c.split}-${wmax}`,c.d2,ctnBig]].forEach(([r,lab,d,cnt])=>{
-    ['Solid',lab,d[0],d[1],d[2],cnt,`=J${r}*K${r}*L${r}*M${r}/1000000`].forEach((v,i)=>put(ws,L(8+i)+r,v,{sz:14,nf:i==6?'0.000':undefined}))});
-  put(ws,'H15','TOTAL',{sz:14});['I','J','K','L'].forEach(x=>put(ws,x+'15',null));
-  put(ws,'M15','=SUM(M12:M14)',{sz:14});put(ws,'N15','=SUM(N12:N14)',{sz:14,nf:'0.000'});
-  ws.mergeCells(`A23:${last}23`);put(ws,'A23','SKU PACK',{sz:14,al:'left',bd:false});
-  const H=['CARTONS NO.','','Primary EAN (SKU)','BEL UPC#\nEAN','STYLE CODE','PACK CODE','SIZE','COLOR',...sizes,'Total','PACK RATIO','TOTAL PACK','NO. OF PCS PER CTN','NO. OF CTNS','TOTAL QTY IN PCS.','NET WEIGHT','Total Net Weight','GROSS WEIGHT','Total Gross weight'];
-  H.forEach((h,i)=>put(ws,L(i+1)+'24',h,{wrap:true,fill:HF}));ws.mergeCells('A24:B24');ws.getRow(24).height=48;
-  let r=R0,prevFirst=null;
-  rowsM.forEach(m=>{
-    const first=r,gl=m.g.length;
-    m.g.forEach((x,k)=>{
-      const it=x.it;
-      if(k==0){
-        put(ws,'A'+r,prevFirst?`=B${prevFirst}+1`:1);put(ws,'B'+r,`=A${r}+${L(cC)}${r}-1`);
-      }else{put(ws,'A'+r,null);put(ws,'B'+r,null)}
-      put(ws,'C'+r,+it.sku||it.sku,{nf:'0'});put(ws,'D'+r,+it.ean||it.ean,{nf:'0'});put(ws,'E'+r,+c.style||c.style);put(ws,'F'+r,it.code);put(ws,'G'+r,it.size);put(ws,'H'+r,p.colour);
-      for(let j=c0;j<cT;j++)put(ws,L(j)+r,null);
-      put(ws,L(colOf(it.size))+r,x.q);
-      put(ws,L(cT)+r,`=SUM(${L(c0)}${r}:${L(cT-1)}${r})`);
-      put(ws,L(cR)+r,it.per||2);put(ws,L(cTP)+r,`=${L(cT)}${r}/${L(cR)}${r}`);
-      [cPC,cC,cQ,cN,cNT,cG,cGT].forEach(j=>put(ws,L(j)+r,null));
-      if(k==0){
-        put(ws,L(cPC)+r,m.solid?c.cpc:`=SUM(${L(cT)}${r}:${L(cT)}${r+gl-1})`);
-        put(ws,L(cC)+r,m.solid?`=${L(cT)}${r}/${L(cPC)}${r}`:1);
-        put(ws,L(cQ)+r,`=${L(cC)}${r}*${L(cPC)}${r}`);
-        put(ws,L(cN)+r,c.net);put(ws,L(cNT)+r,`=${L(cN)}${r}*${L(cC)}${r}`);
-        put(ws,L(cG)+r,c.gross);put(ws,L(cGT)+r,`=${L(cG)}${r}*${L(cC)}${r}`);
+function packOne(items, cpc, mcap, msz) {
+  const solid = [], rem = [];
+  items.forEach(it => {
+    const f = cpc > 0 ? Math.floor(it.qty / cpc) : 0;
+    if (f) solid.push({ it, q: f * cpc, c: f });
+    const r = it.qty - f * cpc;
+    if (r) rem.push({ it, q: r });
+  });
+  const left = rem.slice().sort((a, b) => b.q - a.q);
+  const mixed = [];
+  while (left.length) {
+    const g = [left.shift()];
+    let s = g[0].q;
+    while (g.length < msz) {
+      let bi = -1;
+      left.forEach((x, i) => {
+        if (s + x.q <= mcap && (bi < 0 || x.q > left[bi].q)) bi = i;
+      });
+      if (bi < 0) break;
+      const x = left.splice(bi, 1)[0];
+      g.push(x);
+      s += x.q;
+    }
+    g.sort((a, b) => szcmp(a.it.size, b.it.size));
+    mixed.push(g);
+  }
+  return { solid, mixed };
+}
+
+function cfg() {
+  return {
+    company: $('company').value.trim(),
+    address: $('address').value.trim(),
+    title: $('title').value.trim(),
+    date: $('date').value,
+    buyer: $('buyer').value.trim(),
+    vendor: $('vendor').value.trim(),
+    factory: $('factory').value.trim(),
+    epicNo: $('epicNo').value.trim(),
+    po: $('po').value.trim(),
+    style: $('style').value.trim(),
+    cpc: Math.max(1, +$('cpc').value || 24),
+    mcap: Math.max(1, +$('mcap').value || 24),
+    msz: Math.max(1, +$('msz').value || 3),
+    d1: parseDims($('d1').value, [60, 39, 18]),
+    d2: parseDims($('d2').value, [62, 39, 18]),
+    split: Number($('split').value) || 38,
+    net: Number($('net').value) || 0,
+    gross: Number($('gross').value) || 0
+  };
+}
+
+const lotsSel = () => [...document.querySelectorAll('.lotck:checked')].map(x => +x.value);
+
+function plan() {
+  const c = cfg();
+  PLAN = [];
+  lotsSel().forEach(lot => {
+    const lotData = P?.data?.[lot];
+    if (!lotData) return;
+    Object.keys(lotData).forEach(ck => {
+      const items = lotData[ck].slice().sort((a, b) => szcmp(a.size, b.size));
+      const packed = packOne(items, c.cpc, c.mcap, c.msz);
+      const packedQty =
+        packed.solid.reduce((s, x) => s + x.q, 0) +
+        packed.mixed.reduce((s, g) => s + g.reduce((gs, x) => gs + x.q, 0), 0);
+      const order = items.reduce((s, i) => s + i.qty, 0);
+      PLAN.push({ lot, colour: P.names[ck], items, order, packedQty, ...packed });
+    });
+  });
+}
+
+function preview() {
+  plan();
+  let h = '<table><tr><th>Lot</th><th>Colour</th><th>Order qty</th><th>Packed qty</th><th>Solid CTN</th><th>Mixed CTN</th><th>Mixed carton details</th><th>Warning</th></tr>';
+  PLAN.forEach(p => {
+    const miss = p.items.filter(i => !i.sku || !i.ean).length;
+    const diff = p.order - p.packedQty;
+    const warns = [];
+    if (miss) warns.push(`${miss} size(s) missing SKU/EAN`);
+    if (diff !== 0) warns.push(`Qty mismatch: ${diff}`);
+    h += `<tr>
+      <td>${p.lot}</td>
+      <td>${p.colour}</td>
+      <td>${p.order}</td>
+      <td>${p.packedQty}</td>
+      <td>${p.solid.reduce((s, x) => s + x.c, 0)}</td>
+      <td>${p.mixed.length}</td>
+      <td>${p.mixed.map(g => g.map(x => `${x.it.size}:${x.q}`).join(' + ') + ` (${g.reduce((s, x) => s + x.q, 0)})`).join('<br>')}</td>
+      <td class="${warns.length ? 'warn' : ''}">${warns.join('; ')}</td>
+    </tr>`;
+  });
+  $('out').innerHTML = h + '</table>';
+  $('outCard').hidden = false;
+  $('dl').disabled = !PLAN.length;
+}
+$('prev').onclick = preview;
+
+const NAVY = 'FF002060';
+const thin = { style: 'thin' };
+const BD = { top: thin, left: thin, bottom: thin, right: thin };
+
+function put(ws, ref, v, o = {}) {
+  const c = ws.getCell(ref);
+  c.value = (typeof v === 'string' && v.startsWith('=')) ? { formula: v.slice(1) } : v;
+  c.font = { name: 'Arial Narrow', size: o.sz || 12, bold: o.b !== false, color: { argb: NAVY } };
+  c.alignment = { horizontal: o.al || 'center', vertical: 'middle', wrapText: !!o.wrap };
+  if (o.bd !== false) c.border = BD;
+  if (o.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } };
+  if (o.nf) c.numFmt = o.nf;
+  return c;
+}
+
+function buildSheet(wb, p, c, usedNames) {
+  let name = `${c.po}(GRP)-${p.colour} lot-${p.lot}`.replace(/[\[\]:*?\/\\]/g, '').slice(0, 31) || 'Sheet';
+  while (usedNames.has(name)) name = name.slice(0, 28) + '_' + usedNames.size;
+  usedNames.add(name);
+
+  const ws = wb.addWorksheet(name, {
+    views: [{ showGridLines: false }],
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+  });
+
+  const sizes = [...new Set(p.items.map(i => i.size))].sort(szcmp);
+  const n = sizes.length;
+  const c0 = 9, cT = c0 + n, cR = cT + 1, cTP = cT + 2, cPC = cT + 3, cC = cT + 4, cQ = cT + 5, cN = cT + 6, cNT = cT + 7, cG = cT + 8, cGT = cT + 9;
+  const colOf = s => c0 + sizes.indexOf(s);
+  const last = L(cGT);
+  const HF = 'FFD9E1F2';
+
+  const rowsM = [];
+  let ctnSmall = 0, ctnBig = 0;
+  const big = w => w >= c.split;
+
+  p.solid.forEach(s => {
+    rowsM.push({ g: [s], solid: true });
+    big(+String(s.it.size).split('X')[0]) ? ctnBig += s.c : ctnSmall += s.c;
+  });
+  p.mixed.forEach(g => {
+    rowsM.push({ g });
+    big(Math.max(...g.map(x => +String(x.it.size).split('X')[0]))) ? ctnBig++ : ctnSmall++;
+  });
+
+  const nRows = rowsM.reduce((s, r) => s + r.g.length, 0);
+  const R0 = 25, TOT = R0 + nRows;
+
+  ws.mergeCells(`A2:${last}2`); put(ws, 'A2', c.company, { sz: 34, bd: false });
+  ws.mergeCells(`A3:${last}3`); put(ws, 'A3', c.address, { sz: 18, bd: false });
+  ws.mergeCells(`A5:${last}5`); put(ws, 'A5', c.title, { sz: 24 });
+
+  const dateVal = c.date ? new Date(c.date + 'T00:00:00') : null;
+  const info = [
+    ['DATE:', dateVal],
+    ['BUYER:', c.buyer],
+    ['VENDOR', c.vendor],
+    ['FACTORY', c.factory],
+    ['EPIC ORDER NO:', c.epicNo],
+    ['LOT NO:', p.lot],
+    ['STYLE NO:', +c.style || c.style],
+    ['ORDER QTY:', p.order],
+    ['SHIP QTY:', `=${L(cQ)}${TOT}`],
+    ['SHORT / EXCESS QTY:', '=C15-C14'],
+    ['PERCENTAGE (%):', '=C16/C15'],
+    ['PO NO:', `${c.po}(GRP)`],
+    ['Total CBM', '=N15'],
+    ['Color', p.colour]
+  ];
+  info.forEach(([k, v], i) => {
+    const r = 7 + i;
+    ws.mergeCells(`A${r}:B${r}`); put(ws, 'A' + r, k, { sz: 14, al: 'left' });
+    ws.mergeCells(`C${r}:D${r}`); put(ws, 'C' + r, v, { sz: 14, nf: i === 0 ? 'd-mmm-yy' : i === 10 ? '0.00%' : i === 12 ? '0.000' : undefined });
+  });
+
+  ws.mergeCells('H10:N10'); put(ws, 'H10', 'CARTON DIMENSION', { sz: 14 });
+  ['PACK TYPE', 'GMT Size', 'Length (CM)', 'Width(CM)', 'Height(CM)', 'TOTAL CARTONS', 'Total CBM'].forEach((h, i) =>
+    put(ws, L(8 + i) + '11', h, { wrap: true, fill: HF })
+  );
+
+  const waistNums = sizes.map(s => +String(s).split('X')[0]).filter(Number.isFinite);
+  const wmax = waistNums.length ? Math.max(...waistNums) : c.split;
+  const wmin = waistNums.length ? Math.min(...waistNums) : c.split;
+
+  [
+    [12, `${wmin}-${c.split - 2}`, c.d1, ctnSmall],
+    [13, `${c.split}-${wmax}`, c.d2, ctnBig]
+  ].forEach(([r, lab, d, cnt]) => {
+    ['Solid/Mixed', lab, d[0], d[1], d[2], cnt, `=J${r}*K${r}*L${r}*M${r}/1000000`].forEach((v, i) =>
+      put(ws, L(8 + i) + r, v, { sz: 14, nf: i === 6 ? '0.000' : undefined })
+    );
+  });
+
+  put(ws, 'H15', 'TOTAL', { sz: 14 });
+  ['I', 'J', 'K', 'L'].forEach(x => put(ws, x + '15', null));
+  put(ws, 'M15', '=SUM(M12:M14)', { sz: 14 });
+  put(ws, 'N15', '=SUM(N12:N14)', { sz: 14, nf: '0.000' });
+
+  ws.mergeCells(`A23:${last}23`); put(ws, 'A23', 'SKU PACK', { sz: 14, al: 'left', bd: false });
+  const H = [
+    'CARTONS NO.', '', 'Primary EAN (SKU)', 'BEL UPC#\nEAN', 'STYLE CODE', 'PACK CODE', 'SIZE', 'COLOR',
+    ...sizes, 'Total', 'PACK RATIO', 'TOTAL PACK', 'NO. OF PCS PER CTN', 'NO. OF CTNS', 'TOTAL QTY IN PCS.',
+    'NET WEIGHT', 'Total Net Weight', 'GROSS WEIGHT', 'Total Gross weight'
+  ];
+  H.forEach((h, i) => put(ws, L(i + 1) + '24', h, { wrap: true, fill: HF }));
+  ws.mergeCells('A24:B24');
+  ws.getRow(24).height = 48;
+
+  let r = R0, prevFirst = null;
+  rowsM.forEach(m => {
+    const first = r, gl = m.g.length;
+    m.g.forEach((x, k) => {
+      const it = x.it;
+      if (k === 0) {
+        put(ws, 'A' + r, prevFirst ? `=B${prevFirst}+1` : 1);
+        put(ws, 'B' + r, `=A${r}+${L(cC)}${r}-1`);
+      } else {
+        put(ws, 'A' + r, null);
+        put(ws, 'B' + r, null);
+      }
+      put(ws, 'C' + r, +it.sku || it.sku, { nf: '0' });
+      put(ws, 'D' + r, +it.ean || it.ean, { nf: '0' });
+      put(ws, 'E' + r, +c.style || c.style);
+      put(ws, 'F' + r, it.code);
+      put(ws, 'G' + r, it.size);
+      put(ws, 'H' + r, p.colour);
+
+      for (let j = c0; j < cT; j++) put(ws, L(j) + r, null);
+      put(ws, L(colOf(it.size)) + r, x.q);
+      put(ws, L(cT) + r, `=SUM(${L(c0)}${r}:${L(cT - 1)}${r})`);
+      put(ws, L(cR) + r, it.per || 2);
+      put(ws, L(cTP) + r, `=${L(cT)}${r}/${L(cR)}${r}`);
+
+      [cPC, cC, cQ, cN, cNT, cG, cGT].forEach(j => put(ws, L(j) + r, null));
+      if (k === 0) {
+        put(ws, L(cPC) + r, m.solid ? c.cpc : `=SUM(${L(cT)}${r}:${L(cT)}${r + gl - 1})`);
+        put(ws, L(cC) + r, m.solid ? `=${L(cT)}${r}/${L(cPC)}${r}` : 1);
+        put(ws, L(cQ) + r, `=${L(cC)}${r}*${L(cPC)}${r}`);
+        put(ws, L(cN) + r, c.net);
+        put(ws, L(cNT) + r, `=${L(cN)}${r}*${L(cC)}${r}`);
+        put(ws, L(cG) + r, c.gross);
+        put(ws, L(cGT) + r, `=${L(cG)}${r}*${L(cC)}${r}`);
       }
       r++;
     });
-    if(!m.solid&&gl>1)[cPC,cC,cQ,cN,cNT,cG,cGT].forEach(j=>ws.mergeCells(`${L(j)}${first}:${L(j)}${r-1}`));
-    prevFirst=first;
+    if (!m.solid && gl > 1) {
+      [cPC, cC, cQ, cN, cNT, cG, cGT].forEach(j => ws.mergeCells(`${L(j)}${first}:${L(j)}${r - 1}`));
+    }
+    prevFirst = first;
   });
-  put(ws,'H'+TOT,'TOTAL',{fill:HF});
-  for(let j=c0;j<=cT;j++)put(ws,L(j)+TOT,`=SUM(${L(j)}${R0}:${L(j)}${TOT-1})`,{fill:HF});
-  [cC,cQ,cNT,cGT].forEach(j=>put(ws,L(j)+TOT,`=SUM(${L(j)}${R0}:${L(j)}${TOT-1})`,{fill:HF}));
-  const w={1:9,2:9,3:18,4:18,5:11,6:9,7:9,8:14};for(let k=1;k<=cGT;k++)ws.getColumn(k).width=w[k]||(k>=c0&&k<=cT?9:13);
-  ws.getColumn(cT).width=10;
+
+  put(ws, 'H' + TOT, 'TOTAL', { fill: HF });
+  for (let j = c0; j <= cT; j++) put(ws, L(j) + TOT, `=SUM(${L(j)}${R0}:${L(j)}${TOT - 1})`, { fill: HF });
+  [cC, cQ, cNT, cGT].forEach(j => put(ws, L(j) + TOT, `=SUM(${L(j)}${R0}:${L(j)}${TOT - 1})`, { fill: HF }));
+
+  const w = { 1: 9, 2: 9, 3: 18, 4: 18, 5: 11, 6: 9, 7: 9, 8: 14 };
+  for (let k = 1; k <= cGT; k++) ws.getColumn(k).width = w[k] || (k >= c0 && k <= cT ? 9 : 13);
+  ws.getColumn(cT).width = 10;
   return name;
 }
 
-$('dl').onclick=async()=>{
-  const c=cfg();plan();
-  const wb=new ExcelJS.Workbook();wb.calcProperties={fullCalcOnLoad:true};
-  const used=new Set(),names=[];
-  PLAN.forEach(p=>names.push(buildSheet(wb,p,c,used)));
-  const ws=wb.addWorksheet('Summary');
-  ['File','OB Dated','Style','LOT','PO','Color','Order Qty','Ship Qty','Short Excess','%','Total CTN','Total CBM'].forEach((h,i)=>put(ws,L(i+1)+'1',h,{fill:'FFD9E1F2'}));
-  names.forEach((nm,i)=>{const r=i+2,q=`'${nm}'!`;
-    [`=${q}C11`,P.ob[PLAN[i].lot]||null,`=${q}C13`,`=${q}C12`,`=${q}C18`,`=${q}C20`,`=${q}C14`,`=${q}C15`,`=H${r}-G${r}`,`=H${r}/G${r}`,`=${q}M15`,`=${q}N15`].forEach((v,j)=>put(ws,L(j+1)+r,v,{nf:j==1?'d-mmm-yy':j==9?'0.00%':j==11?'0.000':undefined}))});
-  const t=names.length+2;put(ws,'F'+t,'TOTAL');['G','H','I','K','L'].forEach(x=>put(ws,x+t,`=SUM(${x}2:${x}${t-1})`));
-  for(let k=1;k<=12;k++)ws.getColumn(k).width=14;
-  const buf=await wb.xlsx.writeBuffer();
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  a.download=`Packing_List_PO-${c.po}_Style-${c.style}.xlsx`;a.click();
+$('dl').onclick = async () => {
+  const c = cfg();
+  plan();
+  const wb = new ExcelJS.Workbook();
+  wb.calcProperties = { fullCalcOnLoad: true };
+
+  const used = new Set(), names = [];
+  PLAN.forEach(p => names.push(buildSheet(wb, p, c, used)));
+
+  const ws = wb.addWorksheet('Summary');
+  ['File', 'OB Dated', 'Style', 'LOT', 'PO', 'Color', 'Order Qty', 'Ship Qty', 'Short Excess', '%', 'Total CTN', 'Total CBM'].forEach((h, i) =>
+    put(ws, L(i + 1) + '1', h, { fill: 'FFD9E1F2' })
+  );
+
+  names.forEach((nm, i) => {
+    const r = i + 2, q = escSheet(nm);
+    [
+      `=${q}C11`, P.ob[PLAN[i].lot] || null, `=${q}C13`, `=${q}C12`, `=${q}C18`, `=${q}C20`,
+      `=${q}C14`, `=${q}C15`, `=H${r}-G${r}`, `=G${r}?H${r}/G${r}:0`, `=${q}M15`, `=${q}N15`
+    ].forEach((v, j) =>
+      put(ws, L(j + 1) + r, v, { nf: j === 1 ? 'd-mmm-yy' : j === 9 ? '0.00%' : j === 11 ? '0.000' : undefined })
+    );
+  });
+
+  const t = names.length + 2;
+  put(ws, 'F' + t, 'TOTAL');
+  ['G', 'H', 'I', 'K', 'L'].forEach(x => put(ws, x + t, `=SUM(${x}2:${x}${t - 1})`));
+  for (let k = 1; k <= 12; k++) ws.getColumn(k).width = 14;
+
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = `Packing_List_PO-${c.po}_Style-${c.style}.xlsx`;
+  a.click();
 };
 </script>
 </body>
