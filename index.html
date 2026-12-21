@@ -3,107 +3,264 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Do I Do It — Garment CAD, Order &amp; Packing Hub</title>
+  <title>Do I Do It — Operations &amp; CAD Hub</title>
   <link rel="icon" href="logo.png" type="image/png" />
   <style>
     :root {
       --bg: #eef3fa;
       --surface: #ffffff;
+      --surface-2: #f8fafc;
       --ink: #0f172a;
       --muted: #475569;
       --line: #cbd5e1;
-      --navy: #0f295a;
+      --navy: #0b1936;
       --blue: #1d4ed8;
+      --blue-hover: #1e40af;
       --blue-soft: #eff6ff;
       --amber: #f59e0b;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
+
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #0f1117;
-        --surface: #181d28;
-        --ink: #e8ebf3;
-        --muted: #9aa3b2;
-        --line: #2d3548;
-        --navy: #0b1324;
-        --blue: #5b8def;
-        --blue-soft: #1e293b;
+        --bg: #0b0f17;
+        --surface: #131926;
+        --surface-2: #192132;
+        --ink: #e2e8f0;
+        --muted: #94a3b8;
+        --line: #273249;
+        --navy: #080d18;
+        --blue: #3b82f6;
+        --blue-hover: #60a5fa;
+        --blue-soft: rgba(59, 130, 246, 0.14);
+        --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
       }
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
+
     header {
-      background: linear-gradient(90deg, #07142c, var(--navy), #1d4ed8);
+      background: linear-gradient(90deg, var(--navy), #102a5c, var(--blue));
       color: #fff;
       border-bottom: 3px solid var(--amber);
-      padding: 14px 24px;
+      padding: 12px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand img {
+      height: 40px;
+      width: auto;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand img { height: 42px; width: auto; display: block; }
-    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; }
-    .brand p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
-    .repo-link {
-      color: #e2e8f0;
+
+    .hdr-link {
+      color: #f8fafc;
       text-decoration: none;
       font-size: 12px;
       font-weight: 600;
-      border: 1px solid rgba(255,255,255,0.3);
       padding: 6px 12px;
       border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
     }
-    .repo-link:hover { background: rgba(255,255,255,0.14); }
+
+    .hdr-link:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Workspace Tab Bar */
+    .tabbar-wrap {
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow-x: auto;
+    }
+
+    .tablist {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      color: var(--muted);
+      font: 600 13px/1 inherit;
+      padding: 13px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+
+    .tab-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      font: 600 12px/1 inherit;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
     main {
-      max-width: 1120px;
+      max-width: 1240px;
       width: 100%;
-      margin: 28px auto;
-      padding: 0 18px;
+      margin: 24px auto;
+      padding: 0 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view {
+      display: none;
       flex: 1;
     }
-    .toolbar {
+
+    .view.active {
       display: flex;
-      gap: 10px;
+      flex-direction: column;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
       margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
       flex-wrap: wrap;
     }
-    .search {
-      flex: 1;
-      min-width: 240px;
-      padding: 9px 12px;
-      border-radius: 8px;
+
+    .hero h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .search-box {
+      width: 100%;
+      max-width: 320px;
+      padding: 9px 13px;
+      border-radius: 9px;
       border: 1px solid var(--line);
-      background: var(--surface);
+      background: var(--surface-2);
       color: var(--ink);
       font-size: 13.5px;
     }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 16px;
     }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 18px;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
-      box-shadow: 0 2px 10px rgba(15, 41, 90, 0.06);
+      gap: 16px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .tag {
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--blue);
+    }
+
+    .badge {
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
@@ -111,47 +268,116 @@
       letter-spacing: 0.05em;
       color: var(--blue);
       background: var(--blue-soft);
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 999px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .card h2 { margin: 0 0 6px; font-size: 17px; }
-    .card p { margin: 0; color: var(--muted); font-size: 13px; }
-    .meta { font-size: 12px; color: var(--muted); }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .file-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .file-meta code {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .btn {
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 8px 13px;
-      border-radius: 8px;
+      font: 700 12.5px/1 inherit;
+      padding: 9px 14px;
+      border-radius: 9px;
       border: 1px solid var(--blue);
       background: var(--blue);
       color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    .btn:hover { opacity: 0.92; }
-    .btn.secondary {
-      background: transparent;
+
+    .btn:hover {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn.outline {
+      background: var(--surface-2);
       color: var(--ink);
       border-color: var(--line);
     }
-    footer {
-      max-width: 1120px;
-      width: 100%;
-      margin: 0 auto 20px;
-      padding: 12px 18px;
+
+    .btn.outline:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .frame-shell {
+      flex: 1;
+      min-height: calc(100vh - 205px);
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .frame-shell iframe {
+      width: 100%;
+      height: 100%;
+      min-height: calc(100vh - 205px);
+      border: 0;
+      display: block;
+      background: var(--surface);
+    }
+
+    footer {
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto 20px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
-      gap: 10px;
       font-size: 12.5px;
       color: var(--muted);
     }
-    footer a { color: inherit; text-decoration: none; font-weight: 600; }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    footer a:hover {
+      color: var(--blue);
+    }
   </style>
 </head>
 <body>
@@ -159,65 +385,109 @@
     <div class="brand">
       <img src="https://raw.githubusercontent.com/doidoitbd/Support/main/logo.png" alt="Do I Do It Logo" onerror="this.src='logo.png'" />
       <div>
-        <h1>Do I Do It — Utility Hub</h1>
-        <p>Client-side tools for PO packing lists, order summaries, and marker inspection</p>
+        <h1>Do I Do It — Operations &amp; CAD Hub</h1>
+        <p>Client-side garment workflows: PO packing lists, order matrices, and marker inspection</p>
       </div>
     </div>
-    <a class="repo-link" href="https://github.com/doidoitbd/Support" target="_blank" rel="noopener">GitHub Repo &nearr;</a>
+    <div class="header-actions">
+      <a class="hdr-link" href="https://github.com/doidoitbd/Support" target="_blank" rel="noopener">Repository &nearr;</a>
+    </div>
   </header>
 
-  <main>
-    <div class="toolbar">
-      <input id="search" class="search" type="search" placeholder="Filter tools by name or feature..." />
+  <nav class="tabbar-wrap" aria-label="Workspace tabs">
+    <div class="tablist" role="tablist">
+      <button class="tab-btn active" role="tab" data-tab="overview" aria-selected="true">Hub Overview</button>
+      <button class="tab-btn" role="tab" data-tab="packing" aria-selected="false">PO Packing List</button>
+      <button class="tab-btn" role="tab" data-tab="uq" aria-selected="false">UQ Order Summarizer</button>
+      <button class="tab-btn" role="tab" data-tab="marker" aria-selected="false">Quick Marker Viewer</button>
     </div>
+    <div class="tab-actions" id="activeTabActions" hidden>
+      <button type="button" class="mini-btn" id="reloadFrameBtn">Reload Tab</button>
+      <a class="mini-btn" id="standaloneLink" href="#" target="_blank" rel="noopener">Open Standalone &nearr;</a>
+    </div>
+  </nav>
 
-    <section class="grid" id="toolGrid">
-      <article class="card" data-search="po packing list dunnes carton excel">
+  <main>
+    <!-- Overview -->
+    <section class="view active" id="view-overview">
+      <div class="hero">
         <div>
-          <span class="tag">Shipping &amp; PO</span>
-          <h2>PO to Packing List (DUNNES)</h2>
-          <p>Convert DUNNES PO workbooks (.xls / .xlsx) into solid &amp; mixed carton plans with CBM, weight, and Summary sheets.</p>
+          <h2>Workspace Applications</h2>
+          <p>Launch any utility inside a tab here or open it as a standalone page in a new browser tab.</p>
         </div>
-        <div>
-          <div class="meta">File: <code>packing-list.html</code></div>
-          <div class="actions" style="margin-top:10px">
-            <a class="btn" href="./packing-list.html">Open Tool</a>
-          </div>
-        </div>
-      </article>
+        <input id="toolSearch" class="search-box" type="search" placeholder="Search tools or workflows..." />
+      </div>
 
-      <article class="card" data-search="uq order summarizer uniqlo color size matrix zip cloud">
-        <div>
-          <span class="tag">Orders &amp; Breakdown</span>
-          <h2>UQ Order Summarizer</h2>
-          <p>Summarize color- and size-wise orders from nested ZIPs, Excel files, or GitHub Cloud data, with styled Excel export.</p>
-        </div>
-        <div>
-          <div class="meta">File: <code>UQ Order Summarizer.html</code></div>
-          <div class="actions" style="margin-top:10px">
-            <a class="btn" href="./UQ%20Order%20Summarizer.html">Open Tool</a>
+      <div class="grid" id="toolGrid">
+        <article class="card" data-key="packing" data-search="po packing list dunnes carton excel summary cbm">
+          <div>
+            <span class="badge">Shipping &amp; PO</span>
+            <h3>PO to Packing List (DUNNES)</h3>
+            <p>Parse DUNNES PO workbooks (.xls / .xlsx), plan solid and mixed cartons, calculate CBM and weights, and export an ExcelJS workbook with Summary.</p>
           </div>
-        </div>
-      </article>
+          <div>
+            <div class="file-meta">Source: <code>PO to Packing List of DUNNES.html</code></div>
+            <div class="actions">
+              <button type="button" class="btn" data-open-tab="packing">Open in Tab</button>
+              <a class="btn outline" href="./PO%20to%20Packing%20List%20of%20DUNNES.html" target="_blank" rel="noopener">Standalone &nearr;</a>
+            </div>
+          </div>
+        </article>
 
-      <article class="card" data-search="quick marker viewer tukatech wastage yy compare zip">
-        <div>
-          <span class="tag">CAD &amp; Markers</span>
-          <h2>Quick Marker Viewer</h2>
-          <p>Inspect mini markers, compare two ZIP archives side by side, calculate wastage &amp; Final YY, and copy card text/images.</p>
-        </div>
-        <div>
-          <div class="meta">File: <code>Quick marker viewer.html</code></div>
-          <div class="actions" style="margin-top:10px">
-            <a class="btn" href="./Quick%20marker%20viewer.html">Open Tool</a>
+        <article class="card" data-key="uq" data-search="uq order summarizer uniqlo color size matrix zip cloud">
+          <div>
+            <span class="badge">Orders &amp; Matrices</span>
+            <h3>UQ Order Summarizer</h3>
+            <p>Aggregate color- and size-wise orders from nested ZIP files, Excel sheets, or GitHub Cloud data, with multi-filters and styled Excel exports.</p>
           </div>
-        </div>
-      </article>
+          <div>
+            <div class="file-meta">Source: <code>UQ Order Summarizer.html</code></div>
+            <div class="actions">
+              <button type="button" class="btn" data-open-tab="uq">Open in Tab</button>
+              <a class="btn outline" href="./UQ%20Order%20Summarizer.html" target="_blank" rel="noopener">Standalone &nearr;</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-key="marker" data-search="quick marker viewer tukatech wastage yy compare zip image">
+          <div>
+            <span class="badge">CAD &amp; Markers</span>
+            <h3>Quick Marker Viewer</h3>
+            <p>Review Tukatech mini markers, compare two ZIP archives side by side, calculate wastage and Final YY, and copy cards as text or PNG images.</p>
+          </div>
+          <div>
+            <div class="file-meta">Source: <code>Quick marker viewer.html</code></div>
+            <div class="actions">
+              <button type="button" class="btn" data-open-tab="marker">Open in Tab</button>
+              <a class="btn outline" href="./Quick%20marker%20viewer.html" target="_blank" rel="noopener">Standalone &nearr;</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Embedded Standalone Tabs (lazy-loaded on first open) -->
+    <section class="view" id="view-packing">
+      <div class="frame-shell">
+        <iframe data-src="./PO%20to%20Packing%20List%20of%20DUNNES.html" title="PO to Packing List (DUNNES)"></iframe>
+      </div>
+    </section>
+
+    <section class="view" id="view-uq">
+      <div class="frame-shell">
+        <iframe data-src="./UQ%20Order%20Summarizer.html" title="UQ Order Summarizer"></iframe>
+      </div>
+    </section>
+
+    <section class="view" id="view-marker">
+      <div class="frame-shell">
+        <iframe data-src="./Quick%20marker%20viewer.html" title="Quick Marker Viewer"></iframe>
+      </div>
     </section>
   </main>
 
   <footer>
-    <span>Powered by <strong>Saiful Islam Bappy</strong></span>
+    <span>Powered by <strong>Saiful Islam Bappy</strong> &middot; Client-side browser tools</span>
     <div>
       <a href="tel:+8801710552115">+8801710552115</a> &middot;
       <a href="https://wa.me/8801710552115" target="_blank" rel="noopener">WhatsApp</a>
@@ -225,13 +495,71 @@
   </footer>
 
   <script>
-    const q = document.getElementById("search");
+    const TOOLS = {
+      packing: "./PO%20to%20Packing%20List%20of%20DUNNES.html",
+      uq: "./UQ%20Order%20Summarizer.html",
+      marker: "./Quick%20marker%20viewer.html"
+    };
+
+    const tabButtons = [...document.querySelectorAll(".tab-btn")];
+    const views = {
+      overview: document.getElementById("view-overview"),
+      packing: document.getElementById("view-packing"),
+      uq: document.getElementById("view-uq"),
+      marker: document.getElementById("view-marker")
+    };
+    const activeTabActions = document.getElementById("activeTabActions");
+    const standaloneLink = document.getElementById("standaloneLink");
+    const reloadFrameBtn = document.getElementById("reloadFrameBtn");
+    let currentTab = "overview";
+
+    function activateTab(tabName) {
+      currentTab = tabName;
+      tabButtons.forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+
+      Object.entries(views).forEach(([key, el]) => {
+        el.classList.toggle("active", key === tabName);
+      });
+
+      if (tabName === "overview") {
+        activeTabActions.hidden = true;
+        return;
+      }
+
+      const viewEl = views[tabName];
+      const iframe = viewEl.querySelector("iframe");
+      if (iframe && !iframe.getAttribute("src")) {
+        iframe.setAttribute("src", iframe.dataset.src);
+      }
+
+      standaloneLink.href = TOOLS[tabName];
+      activeTabActions.hidden = false;
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll("[data-open-tab]").forEach(btn => {
+      btn.addEventListener("click", () => activateTab(btn.dataset.open-tab));
+    });
+
+    reloadFrameBtn.addEventListener("click", () => {
+      const iframe = views[currentTab]?.querySelector("iframe");
+      if (iframe) iframe.src = iframe.dataset.src;
+    });
+
+    const searchInput = document.getElementById("toolSearch");
     const cards = [...document.querySelectorAll("#toolGrid .card")];
-    q.addEventListener("input", () => {
-      const term = q.value.trim().toLowerCase();
-      cards.forEach(c => {
-        const hay = (c.dataset.search + " " + c.textContent).toLowerCase();
-        c.style.display = !term || hay.includes(term) ? "" : "none";
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      cards.forEach(card => {
+        const text = (card.dataset.search + " " + card.textContent).toLowerCase();
+        card.style.display = !q || text.includes(q) ? "" : "none";
       });
     });
   </script>
