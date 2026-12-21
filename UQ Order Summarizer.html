@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UQ Order Summarizer (Color &amp; Size Wise)</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root { --blue: #1565c0; --blue-light: #e3f2fd; --navy: #0f294a; --border: #cfd8dc; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; padding: 14px; background: #f4f7fb; color: var(--text); font-size: 13px; }
+    .header { display: flex; justify-content: space-between; align-items: center; background: var(--blue); color: #fff; padding: 10px 16px; border-radius: 6px; margin-bottom: 12px; }
+    .header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+    .controls { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; background: #fff; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; overflow-x: auto; }
+    .controls > * { flex-shrink: 0; }
+    .btn { background: var(--blue); color: #fff; border: none; padding: 5px 9px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .btn-cloud { background: #1d4ed8; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-xl-sheet { background: #16a34a; color: #fff; }
+    .btn-xl-sheet:hover:not(:disabled) { background: #15803d; }
+    .btn-xl-all { background: #15803d; color: #fff; }
+    .btn-xl-all:hover:not(:disabled) { background: #166534; }
+    .btn-clear { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .btn-clear:hover { background: #fecaca; }
+    .btn-toggle { background: #fff; color: #0f172a; border: 1px solid #94a3b8; padding: 4px 9px; border-radius: 4px; cursor: pointer; font-size: 11.5px; font-weight: 600; }
+    .btn-toggle.active-mode { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .btn:disabled { background: #94a3b8; color: #fff; border-color: transparent; cursor: not-allowed; }
+    .btn-sm { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 3px 7px; border-radius: 3px; cursor: pointer; font-size: 11px; font-weight: 600; }
+    input[type="file"] { font-size: 11.5px; max-width: 175px; }
+
+    /* Multi-select dropdown boxes */
+    .ms-wrap { position: relative; display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; }
+    .ms-btn { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 4px 7px; font-size: 11.5px; cursor: pointer; min-width: 92px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .ms-btn:hover { border-color: var(--blue); }
+    .ms-panel { display: none; position: fixed; z-index: 50; width: 245px; background: #fff; border: 1px solid #94a3b8; border-radius: 6px; box-shadow: 0 8px 20px rgba(15,23,42,0.14); padding: 8px; }
+    .ms-panel.open { display: block; }
+    .ms-actions { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+    .ms-search { width: 100%; padding: 4px 7px; font-size: 12px; border: 1px solid var(--border); border-radius: 4px; margin-bottom: 6px; }
+    .ms-list { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .ms-item { display: flex; align-items: center; gap: 6px; padding: 3px 5px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+    .ms-item:hover { background: var(--blue-light); }
+    .ms-item input { margin: 0; cursor: pointer; }
+
+    .toolbar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 4px 4px 0 0; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .matrix-opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; color: #334155; }
+    .matrix-opts label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+
+    .meta-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 4px 6px; min-height: 22px; }
+    .filter-note { font-size: 10.5px; color: #64748b; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+    .filter-note:hover { white-space: normal; overflow: visible; }
+    .table-summary-bar { font-size: 12px; color: var(--navy); font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .table-summary-bar .region-note { font-size: 10.5px; font-weight: 500; color: #475569; margin-left: 6px; }
+
+    .table-wrap { background: #fff; border: 1px solid var(--border); border-radius: 4px; overflow: auto; max-height: 68vh; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #e2e8f0; padding: 4px 8px; white-space: nowrap; }
+    th { background: var(--blue-light); color: #0d47a1; position: sticky; top: 0; font-weight: 600; text-align: left; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr { background: #fff; }
+    table.zebra tbody tr:nth-child(even) { background: #f1f5f9; }
+    tr.total-row, table.zebra tr.total-row { background: #eef2ff; font-weight: 700; border-top: 2px solid #94a3b8; }
+    tbody tr:not(.total-row):hover { background: #e8f1fd; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>UQ Order Summarizer (Color &amp; Size Wise)</h1>
+    <span id="fileCount">0 files loaded</span>
+  </div>
+
+  <div class="controls">
+    <input type="file" id="fileInput" accept=".zip,.xls,.xlsx" multiple />
+
+    <div class="ms-wrap" id="statusMs">
+      <span>Status:</span>
+      <button type="button" class="ms-btn" data-target="statusPanel">
+        <span class="ms-label">All Status</span><span>▾</span>
+      </button>
+      <div class="ms-panel" id="statusPanel">
+        <div class="ms-actions">
+          <button type="button" class="btn-sm" data-action="all" data-key="Answered Status">Select All</button>
+          <button type="button" class="btn-sm" data-action="clear" data-key="Answered Status">Clear</button>
+        </div>
+        <input type="text" class="ms-search" placeholder="Search Status..." data-key="Answered Status" />
+        <div class="ms-list" id="statusList"></div>
+      </div>
+    </div>
+
+    <div class="ms-wrap" id="patternMs">
+      <span>US/JP:</span>
+      <button type="button" class="ms-btn" data-target="patternPanel">
+        <span class="ms-label">All US/JP</span><span>▾</span>
+      </button>
+      <div class="ms-panel" id="patternPanel">
+        <div class="ms-actions">
+          <button type="button" class="btn-sm" data-action="all" data-key="Pattern">Select All</button>
+          <button type="button" class="btn-sm" data-action="clear" data-key="Pattern">Clear</button>
+        </div>
+        <input type="text" class="ms-search" placeholder="Search US/JP..." data-key="Pattern" />
+        <div class="ms-list" id="patternList"></div>
+      </div>
+    </div>
+
+    <div class="ms-wrap" id="itemMs">
+      <span>Item:</span>
+      <button type="button" class="ms-btn" data-target="itemPanel">
+        <span class="ms-label">All Items</span><span>▾</span>
+      </button>
+      <div class="ms-panel" id="itemPanel">
+        <div class="ms-actions">
+          <button type="button" class="btn-sm" data-action="all" data-key="Item">Select All</button>
+          <button type="button" class="btn-sm" data-action="clear" data-key="Item">Clear</button>
+        </div>
+        <input type="text" class="ms-search" placeholder="Search Item..." data-key="Item" />
+        <div class="ms-list" id="itemList"></div>
+      </div>
+    </div>
+
+    <div class="ms-wrap" id="colorMs">
+      <span>Color:</span>
+      <button type="button" class="ms-btn" data-target="colorPanel">
+        <span class="ms-label">All Colors</span><span>▾</span>
+      </button>
+      <div class="ms-panel" id="colorPanel">
+        <div class="ms-actions">
+          <button type="button" class="btn-sm" data-action="all" data-key="ColorCombined">Select All</button>
+          <button type="button" class="btn-sm" data-action="clear" data-key="ColorCombined">Clear</button>
+        </div>
+        <input type="text" class="ms-search" placeholder="Search Color..." data-key="ColorCombined" />
+        <div class="ms-list" id="colorList"></div>
+      </div>
+    </div>
+
+    <div class="ms-wrap" id="sampleMs">
+      <span>Sample:</span>
+      <button type="button" class="ms-btn" data-target="samplePanel">
+        <span class="ms-label">All Samples</span><span>▾</span>
+      </button>
+      <div class="ms-panel" id="samplePanel">
+        <div class="ms-actions">
+          <button type="button" class="btn-sm" data-action="all" data-key="SampleDisp">Select All</button>
+          <button type="button" class="btn-sm" data-action="clear" data-key="SampleDisp">Clear</button>
+        </div>
+        <input type="text" class="ms-search" placeholder="Search Sample..." data-key="SampleDisp" />
+        <div class="ms-list" id="sampleList"></div>
+      </div>
+    </div>
+
+    <div class="ms-wrap" id="planMs">
+      <span>Plan:</span>
+      <button type="button" class="ms-btn" data-target="planPanel">
+        <span class="ms-label">All Plans</span><span>▾</span>
+      </button>
+      <div class="ms-panel" id="planPanel">
+        <div class="ms-actions">
+          <button type="button" class="btn-sm" data-action="all" data-key="Order Plan Number">Select All</button>
+          <button type="button" class="btn-sm" data-action="clear" data-key="Order Plan Number">Clear</button>
+        </div>
+        <input type="text" class="ms-search" placeholder="Search Plan No..." data-key="Order Plan Number" />
+        <div class="ms-list" id="planList"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-cloud" id="cloudDataBtn" title="Download UQSPL.zip from GitHub"><span aria-hidden="true">☁</span><span>Cloud</span></button>
+    <button class="btn btn-xl-sheet" id="exportSheetBtn" disabled>XL Sheet</button>
+    <button class="btn btn-xl-all" id="exportAllBtn" disabled>XL All</button>
+    <button class="btn btn-clear" id="clearBtn" title="Clear loaded data and reset filters">Clear</button>
+  </div>
+
+  <div class="toolbar-row">
+    <div class="tabs">
+      <button class="tab active" data-tab="pivot">1. Color &amp; Size Matrix</button>
+      <button class="tab" data-tab="orderPivot">2. Order-Wise Matrix</button>
+      <button class="tab" data-tab="raw">3. Flat Detail List</button>
+    </div>
+    <div class="matrix-opts">
+      <span id="matrixOpts" style="display:inline-flex;gap:10px;align-items:center;">
+        <span>Cols:</span>
+        <label><input type="checkbox" id="chkBU" /> Business Unit</label>
+        <label><input type="checkbox" id="chkPlan" /> Order Plan Number</label>
+        <label><input type="checkbox" id="chkItem" /> Item</label>
+        <label><input type="checkbox" id="chkPattern" checked /> Pattern (US/JP)</label>
+        <label><input type="checkbox" id="chkSample" checked /> Sample Code</label>
+      </span>
+      <label title="Cut off first 2 digits from Sample Code"><input type="checkbox" id="chkCut2" checked /> -2 dig</label>
+      <button type="button" class="btn-toggle active-mode" id="colorModeBtn" title="Toggle combined Color Code + Color vs separate columns">Color: Combined</button>
+      <button type="button" class="btn-toggle" id="rowStyleBtn" title="Toggle white rows vs two-color alternating rows">Row Style: White</button>
+    </div>
+  </div>
+
+  <div class="meta-strip">
+    <div class="filter-note" id="filterNote">Filters: None (No files loaded)</div>
+    <div class="table-summary-bar" id="tableSummary"></div>
+  </div>
+
+  <div class="table-wrap" id="tableContainer">
+    <div style="padding:20px; color:#64748b;">Upload a <b>.zip</b> file (nested ZIPs supported) or click <b>☁ Cloud</b> to load <code>UQSPL.zip</code>.</div>
+  </div>
+
+  <script>
+    const CLOUD_ZIP_URL = "https://raw.githubusercontent.com/doidoitbd/Dashboard/main/UQSPL.zip";
+    const RAW_TARGET_COLS = [
+      "Order No.", "Answered Status", "Business Unit", "Order Plan Number",
+      "Item", "Sample Code", "Pattern", "Color Code", "Color", "Size", "Order Qty(pcs)"
+    ];
+    const SIZE_ORDER = [
+      "XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL",
+      "67CM", "70CM", "73CM", "76CM", "79CM", "82CM", "85CM", "88CM",
+      "91CM", "95CM", "100CM", "105CM", "110CM", "115CM", "120CM"
+    ];
+    const JP_PREFIXES = new Set(["01", "03", "05", "06", "08", "10", "11", "12", "13", "25", "27", "36"]);
+    const US_PREFIXES = new Set(["02", "04", "07", "09", "14", "17", "18"]);
+
+    const LIST_IDS = {
+      "Answered Status": "statusList",
+      "Pattern": "patternList",
+      "Item": "itemList",
+      "ColorCombined": "colorList",
+      "SampleDisp": "sampleList",
+      "Order Plan Number": "planList"
+    };
+    const WRAP_IDS = {
+      "Answered Status": "statusMs",
+      "Pattern": "patternMs",
+      "Item": "itemMs",
+      "ColorCombined": "colorMs",
+      "SampleDisp": "sampleMs",
+      "Order Plan Number": "planMs"
+    };
+    const FILTER_KEYS = ["Answered Status", "Pattern", "Item", "ColorCombined", "SampleDisp"];
+
+    let rawRows = [];
+    let currentTab = "pivot";
+    let zebraRows = false;
+    let combineColor = true;
+    const selectedMulti = {
+      "Answered Status": new Set(),
+      "Pattern": new Set(),
+      "Item": new Set(),
+      "ColorCombined": new Set(),
+      "SampleDisp": new Set(),
+      "Order Plan Number": new Set()
+    };
+    const optionsMulti = {
+      "Answered Status": [],
+      "Pattern": [],
+      "Item": [],
+      "ColorCombined": [],
+      "SampleDisp": [],
+      "Order Plan Number": []
+    };
+
+    const getPattern = (sampleCode) => {
+      const prefix = String(sampleCode || "").trim().slice(0, 2);
+      if (JP_PREFIXES.has(prefix)) return "JP";
+      if (US_PREFIXES.has(prefix)) return "US";
+      return "OTHER";
+    };
+
+    const getSampleDisplay = (sampleCode) => {
+      const s = String(sampleCode || "").trim();
+      if (!document.getElementById("chkCut2").checked) return s;
+      return s.length > 2 ? s.slice(2) : s;
+    };
+
+    const parseCm = (s) => {
+      const m = String(s || "").trim().match(/^(\d+(?:\.\d+)?)\s*cm$/i);
+      return m ? parseFloat(m[1]) : null;
+    };
+
+    const sortSizes = (sizes) => [...sizes].sort((a, b) => {
+      const na = String(a || "").trim().toUpperCase();
+      const nb = String(b || "").trim().toUpperCase();
+      const ia = SIZE_ORDER.indexOf(na);
+      const ib = SIZE_ORDER.indexOf(nb);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+
+      const ca = parseCm(a);
+      const cb = parseCm(b);
+      if (ca !== null && cb !== null) return ca - cb;
+      if (ca !== null) return -1;
+      if (cb !== null) return 1;
+
+      return String(a).localeCompare(String(b), undefined, { numeric: true });
+    });
+
+    function parseWorkbook(arrayBuffer) {
+      const wb = XLSX.read(arrayBuffer, { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      const headerIdx = rows.findIndex(r => r.some(c => String(c).trim() === "Order No."));
+      if (headerIdx === -1) return [];
+
+      const headers = rows[headerIdx].map(h => String(h).trim());
+      const colIdx = {};
+      RAW_TARGET_COLS.forEach(c => { colIdx[c] = headers.indexOf(c); });
+
+      const out = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const orderNo = String(r[colIdx["Order No."]] ?? "").trim();
+        if (!orderNo) continue;
+        const sampleCode = String(r[colIdx["Sample Code"]] ?? "").trim();
+        const colorCode = String(r[colIdx["Color Code"]] ?? "").trim().padStart(2, "0");
+        const color = String(r[colIdx["Color"]] ?? "").trim();
+        const qty = Number(String(r[colIdx["Order Qty(pcs)"]] ?? 0).replace(/,/g, "")) || 0;
+        out.push({
+          "Order No.": orderNo,
+          "Answered Status": String(r[colIdx["Answered Status"]] ?? "").trim(),
+          "Business Unit": colIdx["Business Unit"] !== -1 ? String(r[colIdx["Business Unit"]] ?? "").trim() : "",
+          "Order Plan Number": colIdx["Order Plan Number"] !== -1 ? String(r[colIdx["Order Plan Number"]] ?? "").trim() : "",
+          "Item": colIdx["Item"] !== -1 ? String(r[colIdx["Item"]] ?? "").trim() : "",
+          "Sample Code": sampleCode,
+          "Pattern": getPattern(sampleCode),
+          "Color Code": colorCode,
+          "Color": color,
+          "ColorCombined": [colorCode, color].filter(Boolean).join(" "),
+          "Size": String(r[colIdx["Size"]] ?? "").trim(),
+          "Order Qty(pcs)": qty
+        });
+      }
+      return out;
+    }
+
+    async function extractZipRecursive(arrayBuffer, counter) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      for (const entryName of Object.keys(zip.files)) {
+        const entry = zip.files[entryName];
+        if (entry.dir || entryName.includes("__MACOSX") || entryName.split("/").pop().startsWith("._")) continue;
+        const lower = entryName.toLowerCase();
+        if (lower.endsWith(".zip")) {
+          const nestedBuf = await entry.async("arraybuffer");
+          await extractZipRecursive(nestedBuf, counter);
+        } else if (lower.endsWith(".xls") || lower.endsWith(".xlsx")) {
+          const buf = await entry.async("arraybuffer");
+          rawRows.push(...parseWorkbook(buf));
+          counter.files++;
+        }
+      }
+    }
+
+    async function loadSources(sources) {
+      rawRows = [];
+      const counter = { files: 0 };
+
+      for (const src of sources) {
+        if (src.name.toLowerCase().endsWith(".zip")) {
+          await extractZipRecursive(src.buffer, counter);
+        } else if (/\.(xls|xlsx)$/i.test(src.name)) {
+          rawRows.push(...parseWorkbook(src.buffer));
+          counter.files++;
+        }
+      }
+
+      document.getElementById("fileCount").textContent = `${counter.files} Excel file(s) loaded`;
+      populateFilters();
+      const hasData = rawRows.length > 0;
+      document.getElementById("exportSheetBtn").disabled = !hasData;
+      document.getElementById("exportAllBtn").disabled = !hasData;
+      render();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      const sources = await Promise.all(files.map(async f => ({ name: f.name, buffer: await f.arrayBuffer() })));
+      await loadSources(sources);
+    });
+
+    document.getElementById("cloudDataBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("cloudDataBtn");
+      const labelEl = btn.querySelector("span:last-child");
+      const prevText = labelEl.textContent;
+      btn.disabled = true;
+      labelEl.textContent = "Loading...";
+      try {
+        const res = await fetch(CLOUD_ZIP_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buffer = await res.arrayBuffer();
+        await loadSources([{ name: "UQSPL.zip", buffer }]);
+      } catch (err) {
+        alert(`Failed to load Cloud Data: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        labelEl.textContent = prevText;
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      rawRows = [];
+      document.getElementById("fileInput").value = "";
+      document.getElementById("fileCount").textContent = "0 files loaded";
+      for (const key of Object.keys(optionsMulti)) {
+        optionsMulti[key] = [];
+        selectedMulti[key].clear();
+        const searchEl = document.querySelector(`.ms-search[data-key="${key}"]`);
+        if (searchEl) searchEl.value = "";
+        document.getElementById(LIST_IDS[key]).innerHTML = "";
+        updateMultiLabel(key);
+      }
+      document.getElementById("exportSheetBtn").disabled = true;
+      document.getElementById("exportAllBtn").disabled = true;
+      document.getElementById("tableSummary").innerHTML = "";
+      document.getElementById("filterNote").textContent = "Filters: None (No files loaded)";
+      document.getElementById("tableContainer").innerHTML =
+        `<div style="padding:20px; color:#64748b;">Upload a <b>.zip</b> file (nested ZIPs supported) or click <b>☁ Cloud</b> to load <code>UQSPL.zip</code>.</div>`;
+    });
+
+    function enrichRow(r) {
+      return { ...r, "SampleDisp": getSampleDisplay(r["Sample Code"]) };
+    }
+
+    function getRowsBeforePlan() {
+      return rawRows.map(enrichRow).filter(r => {
+        if (optionsMulti["Answered Status"].length && !selectedMulti["Answered Status"].has(r["Answered Status"])) return false;
+        if (optionsMulti["Pattern"].length && !selectedMulti["Pattern"].has(r["Pattern"])) return false;
+        if (optionsMulti["Item"].length && !selectedMulti["Item"].has(r["Item"])) return false;
+        if (optionsMulti["ColorCombined"].length && !selectedMulti["ColorCombined"].has(r["ColorCombined"])) return false;
+        if (optionsMulti["SampleDisp"].length && !selectedMulti["SampleDisp"].has(r["SampleDisp"])) return false;
+        return true;
+      });
+    }
+
+    function syncPlanOptions(resetSelection = false) {
+      const eligible = getRowsBeforePlan();
+      const validPlans = [...new Set(eligible.map(r => r["Order Plan Number"]).filter(Boolean))].sort();
+      optionsMulti["Order Plan Number"] = validPlans;
+
+      if (resetSelection) {
+        selectedMulti["Order Plan Number"] = new Set(validPlans);
+      } else {
+        const validSet = new Set(validPlans);
+        for (const p of [...selectedMulti["Order Plan Number"]]) {
+          if (!validSet.has(p)) selectedMulti["Order Plan Number"].delete(p);
+        }
+      }
+
+      const q = document.querySelector('.ms-search[data-key="Order Plan Number"]').value;
+      renderMultiList("Order Plan Number", q);
+      updateMultiLabel("Order Plan Number");
+    }
+
+    function renderMultiList(key, searchText = "") {
+      const listEl = document.getElementById(LIST_IDS[key]);
+      const q = searchText.trim().toLowerCase();
+      const filtered = optionsMulti[key].filter(v => v.toLowerCase().includes(q));
+      listEl.innerHTML = filtered.map(val => {
+        const checked = selectedMulti[key].has(val) ? "checked" : "";
+        return `<label class="ms-item"><input type="checkbox" data-key="${key}" value="${val.replace(/"/g, "&quot;")}" ${checked}/><span>${val || "(Blank)"}</span></label>`;
+      }).join("") || `<div style="padding:6px;color:#64748b;">No matches</div>`;
+
+      listEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedMulti[key].add(cb.value);
+          else selectedMulti[key].delete(cb.value);
+          updateMultiLabel(key);
+          if (key !== "Order Plan Number") syncPlanOptions(true);
+          render();
+        });
+      });
+    }
+
+    function updateMultiLabel(key) {
+      const btnLabel = document.querySelector(`#${WRAP_IDS[key]} .ms-label`);
+      const total = optionsMulti[key].length;
+      const count = selectedMulti[key].size;
+      const labels = {
+        "Answered Status": "Status",
+        "Pattern": "US/JP",
+        "Item": "Items",
+        "ColorCombined": "Colors",
+        "SampleDisp": "Samples",
+        "Order Plan Number": "Plans"
+      };
+      const base = labels[key];
+      if (total === 0) btnLabel.textContent = `No ${base}`;
+      else if (count === total) btnLabel.textContent = `All ${base}`;
+      else if (count === 0) btnLabel.textContent = `None`;
+      else if (count === 1) btnLabel.textContent = [...selectedMulti[key]][0];
+      else btnLabel.textContent = `${count} sel.`;
+    }
+
+    function populateFilters() {
+      const enriched = rawRows.map(enrichRow);
+      for (const key of FILTER_KEYS) {
+        optionsMulti[key] = [...new Set(enriched.map(r => r[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        selectedMulti[key] = new Set(optionsMulti[key]);
+        document.querySelector(`.ms-search[data-key="${key}"]`).value = "";
+        renderMultiList(key);
+        updateMultiLabel(key);
+      }
+      document.querySelector('.ms-search[data-key="Order Plan Number"]').value = "";
+      syncPlanOptions(true);
+    }
+
+    function refreshSampleOptionsOnCutToggle() {
+      if (!rawRows.length) return;
+      const enriched = rawRows.map(enrichRow);
+      optionsMulti["SampleDisp"] = [...new Set(enriched.map(r => r["SampleDisp"]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      selectedMulti["SampleDisp"] = new Set(optionsMulti["SampleDisp"]);
+      document.querySelector('.ms-search[data-key="SampleDisp"]').value = "";
+      renderMultiList("SampleDisp");
+      updateMultiLabel("SampleDisp");
+      syncPlanOptions(true);
+    }
+
+    function getFilteredRows() {
+      const base = getRowsBeforePlan();
+      return base.filter(r => {
+        if (!optionsMulti["Order Plan Number"].length) return false;
+        return selectedMulti["Order Plan Number"].has(r["Order Plan Number"]);
+      });
+    }
+
+    function buildFilterNote() {
+      if (!rawRows.length) return "Filters: None (No files loaded)";
+      const parts = [];
+      const keyLabels = {
+        "Answered Status": "Status",
+        "Pattern": "Pattern (US/JP)",
+        "Item": "Item",
+        "ColorCombined": "Color",
+        "SampleDisp": document.getElementById("chkCut2").checked ? "Sample (-2 dig)" : "Sample Code",
+        "Order Plan Number": "Order Plan No."
+      };
+      for (const key of Object.keys(keyLabels)) {
+        const total = optionsMulti[key].length;
+        const count = selectedMulti[key].size;
+        if (total > 0 && count !== total) {
+          const vals = count === 0 ? "None" : [...selectedMulti[key]].join(", ");
+          parts.push(`${keyLabels[key]}: ${vals}`);
+        }
+      }
+      return parts.length ? `Active Filters → ${parts.join(" | ")}` : "Active Filters → All (No restrictions)";
+    }
+
+    function updateTableSummary(rows) {
+      const el = document.getElementById("tableSummary");
+      if (!rows.length) {
+        el.innerHTML = "";
+        return;
+      }
+      const styles = new Set(rows.map(r => r["SampleDisp"] || r["Sample Code"]).filter(Boolean));
+      const totalQty = rows.reduce((s, r) => s + r["Order Qty(pcs)"], 0);
+      const regionTotals = { US: 0, JP: 0, OTHER: 0 };
+      for (const r of rows) {
+        const p = r["Pattern"] || "OTHER";
+        regionTotals[p] = (regionTotals[p] || 0) + r["Order Qty(pcs)"];
+      }
+      const parts = [
+        `US: ${regionTotals.US.toLocaleString()}`,
+        `JP: ${regionTotals.JP.toLocaleString()}`
+      ];
+      if (regionTotals.OTHER) parts.push(`OTHER: ${regionTotals.OTHER.toLocaleString()}`);
+      el.innerHTML = `Styles: ${styles.size} | Total: ${totalQty.toLocaleString()} pcs <span class="region-note">(${parts.join(" · ")})</span>`;
+    }
+
+    function getColorKeys() {
+      return combineColor ? ["ColorCombined"] : ["Color Code", "Color"];
+    }
+
+    function getMatrixGroupKeys() {
+      const keys = [];
+      if (document.getElementById("chkBU").checked) keys.push("Business Unit");
+      if (document.getElementById("chkPlan").checked) keys.push("Order Plan Number");
+      if (document.getElementById("chkItem").checked) keys.push("Item");
+      if (document.getElementById("chkPattern").checked) keys.push("Pattern");
+      if (document.getElementById("chkSample").checked) keys.push("SampleDisp");
+      keys.push(...getColorKeys());
+      return keys;
+    }
+
+    function getKeyLabel(key) {
+      if (key === "SampleDisp") return document.getElementById("chkCut2").checked ? "Sample Code (-2 dig)" : "Sample Code";
+      if (key === "ColorCombined") return "Color";
+      return key;
+    }
+
+    function buildPivot(rows, groupKeys) {
+      const sizes = sortSizes(new Set(rows.map(r => r["Size"]).filter(Boolean)));
+      const map = new Map();
+      for (const r of rows) {
+        const key = groupKeys.map(k => r[k]).join("||");
+        if (!map.has(key)) {
+          const obj = {};
+          groupKeys.forEach(k => obj[k] = r[k]);
+          sizes.forEach(s => obj[s] = 0);
+          obj.Total = 0;
+          map.set(key, obj);
+        }
+        const entry = map.get(key);
+        entry[r["Size"]] += r["Order Qty(pcs)"];
+        entry.Total += r["Order Qty(pcs)"];
+      }
+      const data = [...map.values()].sort((a, b) => {
+        for (const k of groupKeys) {
+          const cmp = String(a[k]).localeCompare(String(b[k]), undefined, { numeric: true });
+          if (cmp !== 0) return cmp;
+        }
+        return 0;
+      });
+      return { sizes, data };
+    }
+
+    function render() {
+      const rows = getFilteredRows();
+      document.getElementById("filterNote").textContent = buildFilterNote();
+      updateTableSummary(rows);
+      document.getElementById("matrixOpts").style.display = currentTab === "pivot" ? "inline-flex" : "none";
+
+      const container = document.getElementById("tableContainer");
+      if (!rows.length) {
+        container.innerHTML = `<div style="padding:20px; color:#64748b;">No matching records found.</div>`;
+        return;
+      }
+
+      const tableClass = zebraRows ? ' class="zebra"' : '';
+
+      if (currentTab === "raw") {
+        const cols = combineColor
+          ? ["Order No.", "Answered Status", "Business Unit", "Order Plan Number", "Item", "SampleDisp", "Pattern", "ColorCombined", "Size", "Order Qty(pcs)"]
+          : ["Order No.", "Answered Status", "Business Unit", "Order Plan Number", "Item", "SampleDisp", "Pattern", "Color Code", "Color", "Size", "Order Qty(pcs)"];
+        let html = `<table${tableClass}><thead><tr>${cols.map(c => `<th class="${c.includes('Qty') ? 'num' : ''}">${getKeyLabel(c)}</th>`).join("")}</tr></thead><tbody>`;
+        for (const r of rows) {
+          html += `<tr>${cols.map(c => `<td class="${c.includes('Qty') ? 'num' : ''}">${c.includes('Qty') ? r[c].toLocaleString() : r[c]}</td>`).join("")}</tr>`;
+        }
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+        return;
+      }
+
+      const groupKeys = currentTab === "pivot"
+        ? getMatrixGroupKeys()
+        : ["Order No.", "Answered Status", "Business Unit", "Order Plan Number", "Item", "SampleDisp", "Pattern", ...getColorKeys()];
+      const { sizes, data } = buildPivot(rows, groupKeys);
+
+      const totals = {};
+      sizes.forEach(s => totals[s] = 0);
+      let grandTotal = 0;
+
+      let html = `<table${tableClass}><thead><tr>${groupKeys.map(k => `<th>${getKeyLabel(k)}</th>`).join("")}${sizes.map(s => `<th class="num">${s}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>`;
+      for (const row of data) {
+        sizes.forEach(s => totals[s] += row[s]);
+        grandTotal += row.Total;
+        html += `<tr>${groupKeys.map(k => `<td>${row[k]}</td>`).join("")}${sizes.map(s => `<td class="num">${row[s] ? row[s].toLocaleString() : '-'}</td>`).join("")}<td class="num"><b>${row.Total.toLocaleString()}</b></td></tr>`;
+      }
+      html += `<tr class="total-row"><td colspan="${groupKeys.length}">Grand Total</td>${sizes.map(s => `<td class="num">${totals[s].toLocaleString()}</td>`).join("")}<td class="num">${grandTotal.toLocaleString()}</td></tr>`;
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    function makeStyledMatrixSheet(titleText, noteText, groupKeys, sizes, data) {
+      const headers = [...groupKeys.map(getKeyLabel), ...sizes, "Total"];
+      const aoa = [[titleText], [noteText], [], headers];
+      const totals = {};
+      sizes.forEach(s => totals[s] = 0);
+      let grandTotal = 0;
+
+      for (const row of data) {
+        const r = groupKeys.map(k => row[k]);
+        for (const s of sizes) {
+          r.push(row[s] || 0);
+          totals[s] += row[s] || 0;
+        }
+        r.push(row.Total || 0);
+        grandTotal += row.Total || 0;
+        aoa.push(r);
+      }
+      aoa.push(["Grand Total", ...Array(groupKeys.length - 1).fill(""), ...sizes.map(s => totals[s]), grandTotal]);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const totalRowIdx = aoa.length - 1;
+      const numCols = headers.length;
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: numCols - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: numCols - 1 } }
+      ];
+      const thinBorder = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+      };
+      for (let r = 0; r <= totalRowIdx; r++) {
+        for (let c = 0; c < numCols; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+          const isNumCol = c >= groupKeys.length && r >= 3;
+          if (r === 0) ws[ref].s = { font: { bold: true, sz: 13, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1565C0" } } };
+          else if (r === 1) ws[ref].s = { font: { italic: true, sz: 9, color: { rgb: "475569" } }, fill: { fgColor: { rgb: "F1F5F9" } } };
+          else if (r === 3) ws[ref].s = { font: { bold: true, sz: 10, color: { rgb: "0D47A1" } }, fill: { fgColor: { rgb: "E3F2FD" } }, border: thinBorder, alignment: { horizontal: isNumCol ? "right" : "left" } };
+          else if (r === totalRowIdx) ws[ref].s = { font: { bold: true, sz: 10, color: { rgb: "0F172A" } }, fill: { fgColor: { rgb: "EEF2FF" } }, border: { top: { style: "medium", color: { rgb: "64748B" } }, bottom: { style: "double", color: { rgb: "64748B" } }, left: thinBorder.left, right: thinBorder.right }, alignment: { horizontal: isNumCol ? "right" : "left" }, numFmt: isNumCol ? "#,##0" : undefined };
+          else if (r >= 4) {
+            const fillRgb = zebraRows && (r - 4) % 2 === 1 ? "F1F5F9" : "FFFFFF";
+            ws[ref].s = { font: { sz: 10, bold: c === numCols - 1 }, fill: { fgColor: { rgb: fillRgb } }, border: thinBorder, alignment: { horizontal: isNumCol ? "right" : "left" }, numFmt: isNumCol ? "#,##0" : undefined };
+          }
+        }
+      }
+      ws["!cols"] = headers.map((h, i) => ({ wch: Math.max(String(h).length + 4, i >= groupKeys.length ? 10 : 16) }));
+      return ws;
+    }
+
+    function makeStyledFlatSheet(titleText, noteText, rows) {
+      const cols = combineColor
+        ? ["Order No.", "Answered Status", "Business Unit", "Order Plan Number", "Item", "SampleDisp", "Pattern", "ColorCombined", "Size", "Order Qty(pcs)"]
+        : ["Order No.", "Answered Status", "Business Unit", "Order Plan Number", "Item", "SampleDisp", "Pattern", "Color Code", "Color", "Size", "Order Qty(pcs)"];
+      const headers = cols.map(getKeyLabel);
+      const aoa = [[titleText], [noteText], [], headers];
+      for (const r of rows) aoa.push(cols.map(c => r[c]));
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const numCols = headers.length;
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: numCols - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: numCols - 1 } }
+      ];
+      const thinBorder = {
+        top: { style: "thin", color: { rgb: "CBD5E1" } },
+        bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+        left: { style: "thin", color: { rgb: "CBD5E1" } },
+        right: { style: "thin", color: { rgb: "CBD5E1" } }
+      };
+      for (let r = 0; r < aoa.length; r++) {
+        for (let c = 0; c < numCols; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+          const isQty = c === numCols - 1 && r >= 4;
+          if (r === 0) ws[ref].s = { font: { bold: true, sz: 13, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1565C0" } } };
+          else if (r === 1) ws[ref].s = { font: { italic: true, sz: 9, color: { rgb: "475569" } }, fill: { fgColor: { rgb: "F1F5F9" } } };
+          else if (r === 3) ws[ref].s = { font: { bold: true, sz: 10, color: { rgb: "0D47A1" } }, fill: { fgColor: { rgb: "E3F2FD" } }, border: thinBorder };
+          else if (r >= 4) {
+            const fillRgb = zebraRows && (r - 4) % 2 === 1 ? "F1F5F9" : "FFFFFF";
+            ws[ref].s = { font: { sz: 10 }, fill: { fgColor: { rgb: fillRgb } }, border: thinBorder, alignment: { horizontal: isQty ? "right" : "left" }, numFmt: isQty ? "#,##0" : undefined };
+          }
+        }
+      }
+      ws["!cols"] = headers.map(h => ({ wch: Math.max(String(h).length + 4, 15) }));
+      return ws;
+    }
+
+    function exportWorkbook(mode) {
+      const rows = getFilteredRows();
+      const note = buildFilterNote();
+      const wb = XLSX.utils.book_new();
+
+      const matrixKeys = getMatrixGroupKeys();
+      const pMatrix = buildPivot(rows, matrixKeys);
+      const orderKeys = ["Order No.", "Answered Status", "Business Unit", "Order Plan Number", "Item", "SampleDisp", "Pattern", ...getColorKeys()];
+      const pOrder = buildPivot(rows, orderKeys);
+
+      if (mode === "current") {
+        if (currentTab === "pivot") XLSX.utils.book_append_sheet(wb, makeStyledMatrixSheet("Color & Size Matrix", note, matrixKeys, pMatrix.sizes, pMatrix.data), "Color_Size_Matrix");
+        else if (currentTab === "orderPivot") XLSX.utils.book_append_sheet(wb, makeStyledMatrixSheet("Order-Wise Matrix", note, orderKeys, pOrder.sizes, pOrder.data), "Order_Wise_Matrix");
+        else XLSX.utils.book_append_sheet(wb, makeStyledFlatSheet("Flat Detail List", note, rows), "Flat_Detail");
+        XLSX.writeFile(wb, `UQ_Order_${currentTab}.xlsx`);
+      } else {
+        XLSX.utils.book_append_sheet(wb, makeStyledMatrixSheet("Color & Size Matrix", note, matrixKeys, pMatrix.sizes, pMatrix.data), "Color_Size_Matrix");
+        XLSX.utils.book_append_sheet(wb, makeStyledMatrixSheet("Order-Wise Matrix", note, orderKeys, pOrder.sizes, pOrder.data), "Order_Wise_Matrix");
+        XLSX.utils.book_append_sheet(wb, makeStyledFlatSheet("Flat Detail List", note, rows), "Flat_Detail");
+        XLSX.writeFile(wb, "UQ_Order_Summary_All.xlsx");
+      }
+    }
+
+    // Popover toggle & outside click (fixed positioning so horizontal scroll never clips)
+    document.querySelectorAll(".ms-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const panel = document.getElementById(btn.dataset.target);
+        const isOpen = panel.classList.contains("open");
+        document.querySelectorAll(".ms-panel").forEach(p => p.classList.remove("open"));
+        if (!isOpen) {
+          const rect = btn.getBoundingClientRect();
+          panel.style.top = `${rect.bottom + 4}px`;
+          panel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 256))}px`;
+          panel.classList.add("open");
+        }
+      });
+    });
+    document.addEventListener("click", () => document.querySelectorAll(".ms-panel").forEach(p => p.classList.remove("open")));
+    document.querySelectorAll(".ms-panel").forEach(p => p.addEventListener("click", e => e.stopPropagation()));
+
+    document.querySelectorAll(".ms-actions button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        if (btn.dataset.action === "all") selectedMulti[key] = new Set(optionsMulti[key]);
+        else selectedMulti[key].clear();
+        const q = document.querySelector(`.ms-search[data-key="${key}"]`).value;
+        renderMultiList(key, q);
+        updateMultiLabel(key);
+        if (key !== "Order Plan Number") syncPlanOptions(true);
+        render();
+      });
+    });
+
+    document.querySelectorAll(".ms-search").forEach(inp => {
+      inp.addEventListener("input", () => renderMultiList(inp.dataset.key, inp.value));
+    });
+
+    document.getElementById("chkCut2").addEventListener("change", () => { refreshSampleOptionsOnCutToggle(); render(); });
+    for (const id of ["chkBU", "chkPlan", "chkItem", "chkPattern", "chkSample"]) {
+      document.getElementById(id).addEventListener("change", render);
+    }
+
+    const colorModeBtn = document.getElementById("colorModeBtn");
+    colorModeBtn.addEventListener("click", () => {
+      combineColor = !combineColor;
+      colorModeBtn.textContent = combineColor ? "Color: Combined" : "Color: Split";
+      colorModeBtn.classList.toggle("active-mode", combineColor);
+      render();
+    });
+
+    const rowStyleBtn = document.getElementById("rowStyleBtn");
+    rowStyleBtn.addEventListener("click", () => {
+      zebraRows = !zebraRows;
+      rowStyleBtn.textContent = zebraRows ? "Row Style: Two-Tone" : "Row Style: White";
+      rowStyleBtn.classList.toggle("zebra", zebraRows);
+      render();
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    document.getElementById("exportSheetBtn").addEventListener("click", () => exportWorkbook("current"));
+    document.getElementById("exportAllBtn").addEventListener("click", () => exportWorkbook("all"));
+  </script>
+</body>
+</html>
